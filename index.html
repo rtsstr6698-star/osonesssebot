@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Milliy Esse Bot | Test Tizimi</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <style>
+        :root {
+            --primary-color: #007bff;
+            --dark-color: #1a1a1a;
+            --light-color: #ffffff;
+            --bg-color: #f4f7f6;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--dark-color);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 500px;
+            background: var(--light-color);
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+        }
+
+        h2 { text-align: center; color: var(--primary-color); margin-bottom: 20px; }
+        
+        .hidden { display: none; }
+
+        .form-group { margin-bottom: 15px; }
+        label { display: block; margin-bottom: 5px; font-weight: bold; }
+        input, select {
+            width: 100%;
+            padding: 12px;
+            border: 1.5px solid #ddd;
+            border-radius: 8px;
+            box-sizing: border-box;
+            font-size: 16px;
+        }
+
+        button {
+            width: 100%;
+            padding: 14px;
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.3s;
+            margin-top: 10px;
+        }
+
+        button:hover { opacity: 0.9; }
+        button.admin-btn { background-color: #28a745; margin-top: 5px; }
+
+        /* Test varianti uslublari */
+        .test-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 15px; margin-top: 20px; }
+        .question-card {
+            background: #f9f9f9;
+            padding: 10px;
+            border-radius: 8px;
+            border-left: 4px solid var(--primary-color);
+        }
+        .options-group { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 5px; }
+        .options-group label {
+            padding: 5px 10px;
+            background: #eee;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+        .options-group input[type="radio"] { display: none; }
+        .options-group input[type="radio"]:checked + span {
+            background: var(--primary-color);
+            color: white;
+            padding: 5px 10px;
+            border-radius: 4px;
+        }
+
+        input[type="text"].open-end {
+            text-transform: uppercase;
+        }
+
+        .status-msg { text-align: center; color: red; font-size: 14px; margin-top: 10px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div id="registration-section">
+        <h2>Ro'yxatdan o'tish</h2>
+        <div class="form-group">
+            <label>Ism</label>
+            <input type="text" id="reg-name" placeholder="Ismingizni kiriting">
+        </div>
+        <div class="form-group">
+            <label>Familiya</label>
+            <input type="text" id="reg-surname" placeholder="Familiyangizni kiriting">
+        </div>
+        <div class="form-group">
+            <label>Viloyat</label>
+            <select id="reg-province">
+                <option value="">Viloyatni tanlang</option>
+                <option value="Toshkent">Toshkent</option>
+                <option value="Samarqand">Samarqand</option>
+                <option value="Farg'ona">Farg'ona</option>
+                <option value="Andijon">Andijon</option>
+                <option value="Namangan">Namangan</option>
+                <option value="Buxoro">Buxoro</option>
+                <option value="Navoiy">Navoiy</option>
+                <option value="Qashqadaryo">Qashqadaryo</option>
+                <option value="Surxondaryo">Surxondaryo</option>
+                <option value="Jizzax">Jizzax</option>
+                <option value="Sirdaryo">Sirdaryo</option>
+                <option value="Xorazm">Xorazm</option>
+                <option value="Qoraqalpog'iston">Qoraqalpog'iston</option>
+            </select>
+        </div>
+        <div class="form-group">
+            <label>Tuman</label>
+            <input type="text" id="reg-district" placeholder="Tumaningizni kiriting">
+        </div>
+        <div class="form-group">
+            <label>Telefon raqam</label>
+            <input type="tel" id="reg-phone" placeholder="+998901234567">
+        </div>
+        <button onclick="submitRegistration()">RO'YXATDAN O'TISH</button>
+    </div>
+
+    <div id="test-code-section" class="hidden">
+        <h2>Test Kodini Kiriting</h2>
+        <input type="text" id="test-code" placeholder="Masalan: 1234">
+        <button onclick="startTest()">JAVOB KIRITISH</button>
+        
+        <div id="admin-controls" class="hidden">
+            <hr>
+            <button class="admin-btn" onclick="showAdminPanel('create')">TEST KIRITISH</button>
+            <button class="admin-btn" onclick="showAdminPanel('results')">TEST NATIJASINI OLISH</button>
+        </div>
+    </div>
+
+    <div id="test-questions-section" class="hidden">
+        <h2 id="current-test-title">Test Savollari</h2>
+        <div id="questions-container" class="test-grid">
+            </div>
+        <div class="status-msg" id="test-error"></div>
+        <button onclick="submitAnswers()">JAVOBNI YUBORISH</button>
+    </div>
+
+    <div id="admin-panel" class="hidden">
+        <h2 id="admin-title">Admin Boshqaruvi</h2>
+        <div id="admin-content"></div>
+        <button onclick="goBack()">ORQAGA</button>
+    </div>
+</div>
+
+<script>
+    const tg = window.Telegram.WebApp;
+    tg.expand();
+
+    const ADMIN_ID = 6298956740;
+    const userId = tg.initDataUnsafe?.user?.id;
+    const WORKER_URL = "https://YOUR_WORKER_SUBDOMAIN.workers.dev"; // Keyin o'zgartiramiz
+
+    // Sahifani yuklashda adminlikni tekshirish
+    if (userId === ADMIN_ID) {
+        document.getElementById('admin-controls').classList.remove('hidden');
+    }
+
+    function submitRegistration() {
+        const data = {
+            name: document.getElementById('reg-name').value,
+            surname: document.getElementById('reg-surname').value,
+            province: document.getElementById('reg-province').value,
+            district: document.getElementById('reg-district').value,
+            phone: document.getElementById('reg-phone').value,
+            userId: userId
+        };
+
+        if(!data.name || !data.surname || !data.province || !data.phone) {
+            alert("Barcha maydonlarni to'ldiring!");
+            return;
+        }
+
+        // Backendga yuborish (Worker tayyor bo'lgach ishlaydi)
+        localStorage.setItem('userRegistered', 'true');
+        showSection('test-code-section');
+    }
+
+    function startTest() {
+        const code = document.getElementById('test-code').value;
+        if(!code) return alert("Kod kiriting!");
+        
+        generateQuestions();
+        showSection('test-questions-section');
+    }
+
+    function generateQuestions() {
+        const container = document.getElementById('questions-container');
+        container.innerHTML = '';
+
+        // 1-32: A-D
+        for(let i=1; i<=32; i++) {
+            container.innerHTML += createRadioQuestion(i, ['A', 'B', 'C', 'D']);
+        }
+        // 33-35: A-H
+        for(let i=33; i<=35; i++) {
+            container.innerHTML += createRadioQuestion(i, ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H']);
+        }
+        // 36-44: Text (A, B qismli)
+        for(let i=36; i<=44; i++) {
+            container.innerHTML += `
+                <div class="question-card">
+                    <label>${i}-savol</label>
+                    a) <input type="text" class="open-end" id="q${i}a" oninput="this.value = this.value.toUpperCase()">
+                    b) <input type="text" class="open-end" id="q${i}b" oninput="this.value = this.value.toUpperCase()">
+                </div>
+            `;
+        }
+    }
+
+    function createRadioQuestion(num, opts) {
+        let html = `<div class="question-card"><label>${num}-savol</label><div class="options-group">`;
+        opts.forEach(opt => {
+            html += `
+                <label>
+                    <input type="radio" name="q${num}" value="${opt}">
+                    <span>${opt}</span>
+                </label>
+            `;
+        });
+        html += `</div></div>`;
+        return html;
+    }
+
+    function submitAnswers() {
+        const answers = {};
+        let allAnswered = true;
+
+        for(let i=1; i<=35; i++) {
+            const selected = document.querySelector(`input[name="q${i}"]:checked`);
+            if(!selected) { allAnswered = false; break; }
+            answers[i] = selected.value;
+        }
+
+        for(let i=36; i<=44; i++) {
+            const a = document.getElementById(`q${i}a`).value;
+            const b = document.getElementById(`q${i}b`).value;
+            if(!a || !b) { allAnswered = false; break; }
+            answers[i] = {a, b};
+        }
+
+        if(!allAnswered) {
+            document.getElementById('test-error').innerText = "Barcha savollarni belgilang!";
+            return;
+        }
+
+        tg.sendData(JSON.stringify({type: 'test_submission', answers: answers, code: document.getElementById('test-code').value}));
+        tg.close();
+    }
+
+    function showSection(id) {
+        document.getElementById('registration-section').classList.add('hidden');
+        document.getElementById('test-code-section').classList.add('hidden');
+        document.getElementById('test-questions-section').classList.add('hidden');
+        document.getElementById('admin-panel').classList.add('hidden');
+        document.getElementById(id).classList.remove('hidden');
+    }
+
+    function goBack() { showSection('test-code-section'); }
+
+    // Admin funksiyalari (placeholder)
+    function showAdminPanel(mode) {
+        showSection('admin-panel');
+        const content = document.getElementById('admin-content');
+        if(mode === 'create') {
+            content.innerHTML = `
+                <input type="text" id="new-test-code" placeholder="Yangi test kodi">
+                <button onclick="alert('Tez orada...')">DAVOM ETISH</button>
+            `;
+        } else {
+            content.innerHTML = `<p>Test natijalari va Esse ballarini kiritish bo'limi.</p>`;
+        }
+    }
+</script>
+
+</body>
+</html>
